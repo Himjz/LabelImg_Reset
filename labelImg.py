@@ -8,27 +8,27 @@ import shutil
 import webbrowser as wb
 from functools import partial
 
+from libs.Io.create_ml_io import CreateMLReader
+from libs.Io.create_ml_io import JSON_EXT
+from libs.Io.pascal_voc_io import PascalVocReader
+from libs.Io.pascal_voc_io import XML_EXT
+from libs.Io.yolo_io import TXT_EXT
+from libs.Io.yolo_io import YoloReader
+from libs.Widget.colorDialog import ColorDialog
 from libs.Widget.combobox import ComboBox
 from libs.Widget.default_label_combobox import DefaultLabelComboBox
+from libs.Widget.lightWidget import LightWidget
+from libs.Widget.toolBar import ToolBar
+from libs.canvas import Canvas
 from libs.constants import *
-from libs.utils import *
+from libs.hashableQListWidgetItem import HashableQListWidgetItem
+from libs.labelDialog import LabelDialog
+from libs.labelFile import LabelFile, LabelFileError, LabelFileFormat
 from libs.settings import Settings
 from libs.shape import Shape, DEFAULT_LINE_COLOR, DEFAULT_FILL_COLOR
 from libs.stringBundle import StringBundle
-from libs.canvas import Canvas
+from libs.utils import *
 from libs.zoomWidget import ZoomWidget
-from libs.Widget.lightWidget import LightWidget
-from libs.labelDialog import LabelDialog
-from libs.Widget.colorDialog import ColorDialog
-from libs.labelFile import LabelFile, LabelFileError, LabelFileFormat
-from libs.Widget.toolBar import ToolBar
-from libs.Io.pascal_voc_io import PascalVocReader
-from libs.Io.pascal_voc_io import XML_EXT
-from libs.Io.yolo_io import YoloReader
-from libs.Io.yolo_io import TXT_EXT
-from libs.Io.create_ml_io import CreateMLReader
-from libs.Io.create_ml_io import JSON_EXT
-from libs.hashableQListWidgetItem import HashableQListWidgetItem
 
 __appname__ = 'labelImg'
 
@@ -96,6 +96,9 @@ class MainWindow(QMainWindow, WindowMixin):
             self.default_label = self.label_hist[0]
         else:
             self.default_label = ""
+
+        # 多边形模式标记（新增）
+        self.is_polygon_mode = False  # 默认矩形模式
 
         # 主要窗口组件
         self.label_dialog = LabelDialog(parent=self, list_item=self.label_hist)
@@ -179,10 +182,12 @@ class MainWindow(QMainWindow, WindowMixin):
         self.scroll_area = scroll
         self.canvas.scrollRequest.connect(self.scroll_request)
 
+        # 画布核心信号连接（统一整理，确保顺序合理）
         self.canvas.newShape.connect(self.new_shape)
         self.canvas.shapeMoved.connect(self.set_dirty)
         self.canvas.selectionChanged.connect(self.shape_selection_changed)
         self.canvas.drawingPolygon.connect(self.toggle_drawing_sensitive)
+        self.canvas.polygonClosed.connect(self.on_polygon_closed)  # 新增：多边形闭合信号
 
         self.setCentralWidget(scroll)
         self.addDockWidget(Qt.RightDockWidgetArea, self.dock)
@@ -192,8 +197,10 @@ class MainWindow(QMainWindow, WindowMixin):
         self.dock_features = QDockWidget.DockWidgetClosable | QDockWidget.DockWidgetFloatable
         self.dock.setFeatures(self.dock.features() ^ self.dock_features)
 
-        # 动作定义
+        # 动作定义（使用partial创建动作生成器）
         action = partial(new_action, self)
+
+        # 基础动作
         quit = action(get_str('quit'), self.close,
                       'Ctrl+Q', 'quit', get_str('quitApp'))
 
@@ -208,8 +215,9 @@ class MainWindow(QMainWindow, WindowMixin):
 
         open_annotation = action(get_str('openAnnotation'), self.open_annotation_dialog,
                                  'Ctrl+Shift+O', 'open', get_str('openAnnotationDetail'))
-        copy_prev_bounding = action(get_str('copyPrevBounding'), self.copy_previous_bounding_boxes, 'Ctrl+v', 'copy',
-                                    get_str('copyPrevBounding'))
+
+        copy_prev_bounding = action(get_str('copyPrevBounding'), self.copy_previous_bounding_boxes,
+                                    'Ctrl+v', 'copy', get_str('copyPrevBounding'))
 
         open_next_image = action(get_str('nextImg'), self.open_next_image,
                                  'd', 'next', get_str('nextImgDetail'))
@@ -223,6 +231,21 @@ class MainWindow(QMainWindow, WindowMixin):
         save = action(get_str('save'), self.save_file,
                       'Ctrl+S', 'save', get_str('saveDetail'), enabled=False)
 
+        # 矩形标注动作（原有）
+        create = action(get_str('crtBox'), self.create_shape,
+                        'w', 'new', get_str('crtBoxDetail'), enabled=False)
+
+        # 多边形标注动作（新增）
+        create_polygon = action(get_str('crtPolygon'), self.create_polygon_shape,
+                                'p', 'new', get_str('crtPolygonDetail'), enabled=False)
+
+        # 模式切换动作（新增）
+        self.switch_shape_mode_action = QAction(get_str('switchShapeMode'), self)
+        self.switch_shape_mode_action.setShortcut('Ctrl+Shift+P')
+        self.switch_shape_mode_action.setCheckable(True)
+        self.switch_shape_mode_action.triggered.connect(self.toggle_shape_mode)
+
+        # 保存格式动作（原有）
         def get_format_meta(format):
             if format == LabelFileFormat.PASCAL_VOC:
                 return '&PascalVOC', 'format_voc'
@@ -249,13 +272,19 @@ class MainWindow(QMainWindow, WindowMixin):
         color1 = action(get_str('boxLineColor'), self.choose_color1,
                         'Ctrl+L', 'color_line', get_str('boxLineColorDetail'))
 
+        # 高级模式-矩形创建动作（原有）
         create_mode = action(get_str('crtBox'), self.set_create_mode,
                              'w', 'new', get_str('crtBoxDetail'), enabled=False)
         edit_mode = action(get_str('editBox'), self.set_edit_mode,
                            'Ctrl+J', 'edit', get_str('editBoxDetail'), enabled=False)
 
+        # 初学者模式-矩形创建动作（原有）
         create = action(get_str('crtBox'), self.create_shape,
                         'w', 'new', get_str('crtBoxDetail'), enabled=False)
+        # 初学者模式-多边形创建动作（新增）
+        create_polygon = action(get_str('crtPolygon'), self.create_polygon_shape,
+                                'p', 'new', get_str('crtPolygonDetail'), enabled=False)
+
         delete = action(get_str('delBox'), self.delete_selected_shape,
                         'Delete', 'delete', get_str('delBoxDetail'), enabled=False)
         copy = action(get_str('dupBox'), self.copy_selected_shape,
@@ -280,7 +309,7 @@ class MainWindow(QMainWindow, WindowMixin):
 
         # 添加加载标签文件的动作
         load_classes = action(get_str('loadClasses'), self.load_classes_dialog,
-                             'Ctrl+Shift+C', 'open', get_str('loadClassesDetail'))
+                              'Ctrl+Shift+C', 'open', get_str('loadClassesDetail'))
 
         zoom = QWidgetAction(self)
         zoom.setDefaultWidget(self.zoom_widget)
@@ -361,10 +390,18 @@ class MainWindow(QMainWindow, WindowMixin):
         self.draw_squares_option.setChecked(settings.get(SETTING_DRAW_SQUARE, False))
         self.draw_squares_option.triggered.connect(self.toggle_draw_square)
 
-        # 动作存储
+        # 模式切换动作（新增，矩形/多边形切换）
+        self.switch_shape_mode_action = QAction(get_str('switchShapeMode'), self)
+        self.switch_shape_mode_action.setShortcut('Ctrl+Shift+P')
+        self.switch_shape_mode_action.setCheckable(True)
+        self.switch_shape_mode_action.triggered.connect(self.toggle_shape_mode)
+
+        # 动作存储（核心修改：添加多边形相关动作）
         self.actions = Struct(save=save, save_format=save_format, saveAs=save_as, open=open, close=close,
                               resetAll=reset_all, deleteImg=delete_image,
-                              lineColor=color1, create=create, delete=delete, edit=edit, copy=copy,
+                              lineColor=color1,
+                              create=create, createPolygon=create_polygon,  # 新增多边形动作
+                              delete=delete, edit=edit, copy=copy,
                               createMode=create_mode, editMode=edit_mode, advancedMode=advanced_mode,
                               shapeLineColor=shape_line_color, shapeFillColor=shape_fill_color,
                               zoom=zoom, zoomIn=zoom_in, zoomOut=zoom_out, zoomOrg=zoom_org,
@@ -373,15 +410,21 @@ class MainWindow(QMainWindow, WindowMixin):
                               lightBrighten=light_brighten, lightDarken=light_darken, lightOrg=light_org,
                               lightActions=light_actions,
                               fileMenuActions=(
-                                  open, open_dir, save, save_as, close, reset_all, quit),
+                                  open, open_dir, change_save_dir, open_annotation, copy_prev_bounding,
+                                  load_classes,
+                                  self.menus.recentFiles, save,
+                                  save_format, save_as, close, reset_all, delete_image, quit),
                               beginner=(), advanced=(),
+                              # 编辑菜单：添加模式切换动作（新增）
                               editMenu=(edit, copy, delete,
-                                        None, color1, self.draw_squares_option),
-                              beginnerContext=(create, edit, copy, delete),
+                                        None, color1, self.draw_squares_option, None, self.switch_shape_mode_action),
+                              # 初学者右键菜单：添加多边形创建（新增）
+                              beginnerContext=(create, createPolygon, edit, copy, delete),
                               advancedContext=(create_mode, edit_mode, edit, copy,
                                                delete, shape_line_color, shape_fill_color),
                               onLoadActive=(
-                                  close, create, create_mode, edit_mode),
+                                  close, create, createPolygon,  # 新增多边形动作激活条件
+                                  create_mode, edit_mode),
                               onShapesPresent=(save_as, hide_all, show_all))
 
         self.menus = Struct(
@@ -404,9 +447,9 @@ class MainWindow(QMainWindow, WindowMixin):
         self.single_class_mode.setChecked(settings.get(SETTING_SINGLE_CLASS, False))
         self.lastLabel = None
 
-        # 显示标签选项
+        # 显示标签选项（注意：快捷键修改为Ctrl+Shift+T，避免与模式切换冲突）
         self.display_label_option = QAction(get_str('displayLabel'), self)
-        self.display_label_option.setShortcut("Ctrl+Shift+P")
+        self.display_label_option.setShortcut("Ctrl+Shift+T")  # 原Ctrl+Shift+P改为T，避免冲突
         self.display_label_option.setCheckable(True)
         self.display_label_option.setChecked(settings.get(SETTING_PAINT_LABEL, False))
         self.display_label_option.triggered.connect(self.toggle_paint_labels_option)
@@ -414,7 +457,7 @@ class MainWindow(QMainWindow, WindowMixin):
         # 在文件菜单添加加载标签文件的选项
         add_actions(self.menus.file,
                     (open, open_dir, change_save_dir, open_annotation, copy_prev_bounding,
-                     load_classes,  # 添加加载标签文件的动作
+                     load_classes,
                      self.menus.recentFiles, save,
                      save_format, save_as, close, reset_all, delete_image, quit))
         add_actions(self.menus.help, (help_default, show_info, show_shortcut))
@@ -430,28 +473,31 @@ class MainWindow(QMainWindow, WindowMixin):
 
         self.menus.file.aboutToShow.connect(self.update_file_menu)
 
-        # 画布右键菜单
+        # 画布右键菜单（初学者模式：添加多边形创建）
         add_actions(self.canvas.menus[0], self.actions.beginnerContext)
         add_actions(self.canvas.menus[1], (
             action('&复制到此处', self.copy_shape),
             action('&移动到此处', self.move_shape)))
 
         self.tools = self.toolbar('Tools')
+        # 初学者模式工具栏（核心修改：添加多边形按钮）
         self.actions.beginner = (
-            open, open_dir, change_save_dir, open_next_image, open_prev_image, verify, save, save_format, None, create,
+            open, open_dir, change_save_dir, open_next_image, open_prev_image, verify, save, save_format, None,
+            create, createPolygon,  # 矩形、多边形按钮并列
             copy, delete, None,
             zoom_in, zoom, zoom_out, fit_window, fit_width, None,
             light_brighten, light, light_darken, light_org)
 
+        # 高级模式工具栏（保持原有逻辑）
         self.actions.advanced = (
             open, open_dir, change_save_dir, open_next_image, open_prev_image, save, save_format, None,
             create_mode, edit_mode, None,
             hide_all, show_all)
 
-        self.statusBar().showMessage('%s 已启动。' % __appname__)
+        self.statusBar().showMessage('%s 已启动。按P创建多边形，按W创建矩形，Ctrl+Shift+P切换模式' % __appname__)
         self.statusBar().show()
 
-        # 应用状态
+        # 应用状态（原有逻辑，补充多边形模式初始化）
         self.image = QImage()
         self.file_path = default_filename
         self.last_open_dir = None
@@ -462,6 +508,7 @@ class MainWindow(QMainWindow, WindowMixin):
         self.zoom_level = 100
         self.fit_window = False
         self.difficult = False
+        self.is_polygon_mode = False  # 初始化：默认矩形模式
 
         # 加载最近文件
         if settings.get(SETTING_RECENT_FILES):
@@ -485,7 +532,7 @@ class MainWindow(QMainWindow, WindowMixin):
         self.last_open_dir = settings.get(SETTING_LAST_OPEN_DIR, None)
         if self.default_save_dir is None and save_dir is not None and os.path.exists(save_dir):
             self.default_save_dir = save_dir
-            self.statusBar().showMessage('%s 已启动。标注将保存到 %s' %
+            self.statusBar().showMessage('%s 已启动。标注将保存到 %s | 按P创建多边形，W创建矩形' %
                                          (__appname__, self.default_save_dir))
             self.statusBar().show()
 
@@ -494,6 +541,9 @@ class MainWindow(QMainWindow, WindowMixin):
         Shape.fill_color = self.fill_color = QColor(settings.get(SETTING_FILL_COLOR, DEFAULT_FILL_COLOR))
         self.canvas.set_drawing_color(self.line_color)
         Shape.difficult = self.difficult
+
+        # 初始化画布多边形模式（新增）
+        self.canvas.set_polygon_mode(self.is_polygon_mode)
 
         # 高级模式设置
         if settings.get(SETTING_ADVANCE_MODE, False):
@@ -1272,9 +1322,9 @@ class MainWindow(QMainWindow, WindowMixin):
             path = '.'
 
         dir_path = QFileDialog.getExistingDirectory(self,
-                                                 '%s - 将标注保存到目录' % __appname__, path,
-                                                 QFileDialog.ShowDirsOnly
-                                                 | QFileDialog.DontResolveSymlinks)
+                                                    '%s - 将标注保存到目录' % __appname__, path,
+                                                    QFileDialog.ShowDirsOnly
+                                                    | QFileDialog.DontResolveSymlinks)
 
         if dir_path is not None and len(dir_path) > 1:
             self.default_save_dir = dir_path
@@ -1316,9 +1366,9 @@ class MainWindow(QMainWindow, WindowMixin):
             default_open_dir_path = os.path.dirname(self.file_path) if self.file_path else '.'
         if silent != True:
             target_dir_path = QFileDialog.getExistingDirectory(self,
-                                                        '%s - 打开目录' % __appname__,
-                                                        default_open_dir_path,
-                                                        QFileDialog.ShowDirsOnly | QFileDialog.DontResolveSymlinks)
+                                                               '%s - 打开目录' % __appname__,
+                                                               default_open_dir_path,
+                                                               QFileDialog.ShowDirsOnly | QFileDialog.DontResolveSymlinks)
         else:
             target_dir_path = default_open_dir_path
         self.last_open_dir = target_dir_path
@@ -1589,9 +1639,9 @@ class MainWindow(QMainWindow, WindowMixin):
         path = os.path.dirname(self.file_path) if self.file_path else '.'
         filters = "标签文件 (*.txt);;所有文件 (*)"
         filename, _ = QFileDialog.getOpenFileName(self,
-                                                 '%s - 选择标签文件' % __appname__,
-                                                 path,
-                                                 filters)
+                                                  '%s - 选择标签文件' % __appname__,
+                                                  path,
+                                                  filters)
         if filename and os.path.exists(filename):
             # 清空现有标签历史
             self.label_hist = []
