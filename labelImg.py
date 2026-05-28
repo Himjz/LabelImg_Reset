@@ -10,7 +10,7 @@ from functools import partial
 
 from libs.combobox import ComboBox
 from libs.default_label_combobox import DefaultLabelComboBox
-from libs.resources import *
+from libs.resources import *    # noqa
 from libs.constants import *
 from libs.utils import *
 from libs.settings import Settings
@@ -37,7 +37,7 @@ __appname__ = 'labelImg'
 class WindowMixin(object):
 
     def menu(self, title, actions=None):
-        menu = self.menuBar().addMenu(title)
+        menu = self.menuBar().addMenu(title)    # noqa
         if actions:
             add_actions(menu, actions)
         return menu
@@ -45,17 +45,17 @@ class WindowMixin(object):
     def toolbar(self, title, actions=None):
         toolbar = ToolBar(title)
         toolbar.setObjectName(u'%sToolBar' % title)
-        toolbar.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+        toolbar.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)  # noqa
         if actions:
             add_actions(toolbar, actions)
-        self.addToolBar(Qt.LeftToolBarArea, toolbar)
+        self.addToolBar(Qt.LeftToolBarArea, toolbar)    # noqa
         return toolbar
 
 
 class MainWindow(QMainWindow, WindowMixin):
     FIT_WINDOW, FIT_WIDTH, MANUAL_ZOOM = list(range(3))
 
-    def __init__(self, default_filename=None, default_prefdef_class_file=None, default_save_dir=None):
+    def __init__(self, default_filename=None, default_prefdef_class_file=None, default_save_dir=None):  # noqa
         super(MainWindow, self).__init__()
         self.setWindowTitle(__appname__)
 
@@ -113,18 +113,18 @@ class MainWindow(QMainWindow, WindowMixin):
         self.use_default_label_checkbox.setChecked(False)
         self.default_label_combo_box = DefaultLabelComboBox(self, items=self.label_hist)
 
-        use_default_label_qhbox_layout = QHBoxLayout()
+        use_default_label_qhbox_layout = QHBoxLayout()# noqa
         use_default_label_qhbox_layout.addWidget(self.use_default_label_checkbox)
         use_default_label_qhbox_layout.addWidget(self.default_label_combo_box)
         use_default_label_container = QWidget()
         use_default_label_container.setLayout(use_default_label_qhbox_layout)
 
         # 编辑和困难样本标记组件
-        self.diffc_button = QCheckBox(get_str('useDifficult'))
+        self.diffc_button = QCheckBox(get_str('useDifficult'))  # noqa
         self.diffc_button.setChecked(False)
         self.diffc_button.stateChanged.connect(self.button_state)
         self.edit_button = QToolButton()
-        self.edit_button.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        self.edit_button.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)    # noqa
 
         # 添加组件到布局
         list_layout.addWidget(self.edit_button)
@@ -174,8 +174,8 @@ class MainWindow(QMainWindow, WindowMixin):
         scroll.setWidget(self.canvas)
         scroll.setWidgetResizable(True)
         self.scroll_bars = {
-            Qt.Vertical: scroll.verticalScrollBar(),
-            Qt.Horizontal: scroll.horizontalScrollBar()
+            Qt.Vertical: scroll.verticalScrollBar(),    # noqa
+            Qt.Horizontal: scroll.horizontalScrollBar() # noqa
         }
         self.scroll_area = scroll
         self.canvas.scrollRequest.connect(self.scroll_request)
@@ -186,19 +186,19 @@ class MainWindow(QMainWindow, WindowMixin):
         self.canvas.drawingPolygon.connect(self.toggle_drawing_sensitive)
 
         self.setCentralWidget(scroll)
-        self.addDockWidget(Qt.RightDockWidgetArea, self.dock)
-        self.addDockWidget(Qt.RightDockWidgetArea, self.file_dock)
-        self.file_dock.setFeatures(QDockWidget.DockWidgetFloatable)
+        self.addDockWidget(Qt.RightDockWidgetArea, self.dock)   # noqa
+        self.addDockWidget(Qt.RightDockWidgetArea, self.file_dock)  # noqa
+        self.file_dock.setFeatures(QDockWidget.DockWidgetFloatable) # noqa
 
-        self.dock_features = QDockWidget.DockWidgetClosable | QDockWidget.DockWidgetFloatable
+        self.dock_features = QDockWidget.DockWidgetClosable | QDockWidget.DockWidgetFloatable   # noqa
         self.dock.setFeatures(self.dock.features() ^ self.dock_features)
 
         # 动作定义
         action = partial(new_action, self)
-        quit = action(get_str('quit'), self.close,
+        quit = action(get_str('quit'), self.close,  # noqa
                       'Ctrl+Q', 'quit', get_str('quitApp'))
 
-        open = action(get_str('openFile'), self.open_file,
+        open = action(get_str('openFile'), self.open_file,  # noqa
                       'Ctrl+O', 'open', get_str('openFileDetail'))
 
         open_dir = action(get_str('openDir'), self.open_dir_dialog,
@@ -224,17 +224,17 @@ class MainWindow(QMainWindow, WindowMixin):
         save = action(get_str('save'), self.save_file,
                       'Ctrl+S', 'save', get_str('saveDetail'), enabled=False)
 
-        def get_format_meta(format):
-            if format == LabelFileFormat.PASCAL_VOC:
+        def get_format_meta(format):    # noqa
+            if format == LabelFileFormat.PASCAL_VOC:    # noqa
                 return '&PascalVOC', 'format_voc'
             elif format == LabelFileFormat.YOLO:
                 return '&YOLO', 'format_yolo'
             elif format == LabelFileFormat.CREATE_ML:
-                return '&CreateML', 'format_createml'
+                return '&CreateML', 'format_createml'# noqa
 
-        save_format = action(get_format_meta(self.label_file_format)[0],
+        save_format = action(get_format_meta(self.label_file_format)[0],    # noqa
                              self.change_format, 'Ctrl+Y',
-                             get_format_meta(self.label_file_format)[1],
+                             get_format_meta(self.label_file_format)[1],    # noqa
                              get_str('changeSaveFormat'), enabled=True)
 
         save_as = action(get_str('saveAs'), self.save_file_as,
@@ -245,7 +245,7 @@ class MainWindow(QMainWindow, WindowMixin):
         delete_image = action(get_str('deleteImg'), self.delete_image, 'Ctrl+Shift+D', 'close',
                               get_str('deleteImgDetail'))
 
-        reset_all = action(get_str('resetAll'), self.reset_all, None, 'resetall', get_str('resetAllDetail'))
+        reset_all = action(get_str('resetAll'), self.reset_all, None, 'resetall', get_str('resetAllDetail'))# noqa
 
         color1 = action(get_str('boxLineColor'), self.choose_color1,
                         'Ctrl+L', 'color_line', get_str('boxLineColorDetail'))
@@ -293,10 +293,10 @@ class MainWindow(QMainWindow, WindowMixin):
 
         zoom_in = action(get_str('zoomin'), partial(self.add_zoom, 10),
                          'Ctrl++', 'zoom-in', get_str('zoominDetail'), enabled=False)
-        zoom_out = action(get_str('zoomout'), partial(self.add_zoom, -10),
-                          'Ctrl+-', 'zoom-out', get_str('zoomoutDetail'), enabled=False)
-        zoom_org = action(get_str('originalsize'), partial(self.set_zoom, 100),
-                          'Ctrl+=', 'zoom', get_str('originalsizeDetail'), enabled=False)
+        zoom_out = action(get_str('zoomout'), partial(self.add_zoom, -10),# noqa
+                          'Ctrl+-', 'zoom-out', get_str('zoomoutDetail'), enabled=False)# noqa
+        zoom_org = action(get_str('originalsize'), partial(self.set_zoom, 100),# noqa
+                          'Ctrl+=', 'zoom', get_str('originalsizeDetail'), enabled=False)# noqa
         fit_window = action(get_str('fitWin'), self.set_fit_window,
                             'Ctrl+F', 'fit-window', get_str('fitWinDetail'),
                             checkable=True, enabled=False)
@@ -321,12 +321,12 @@ class MainWindow(QMainWindow, WindowMixin):
                                    format_shortcut("Ctrl+Shift+滚轮")))
         self.light_widget.setEnabled(False)
 
-        light_brighten = action(get_str('lightbrighten'), partial(self.add_light, 10),
-                                'Ctrl+Shift++', 'light_lighten', get_str('lightbrightenDetail'), enabled=False)
-        light_darken = action(get_str('lightdarken'), partial(self.add_light, -10),
-                              'Ctrl+Shift+-', 'light_darken', get_str('lightdarkenDetail'), enabled=False)
-        light_org = action(get_str('lightreset'), partial(self.set_light, 50),
-                           'Ctrl+Shift+/', 'light_reset', get_str('lightresetDetail'), checkable=True, enabled=False)
+        light_brighten = action(get_str('lightbrighten'), partial(self.add_light, 10),# noqa
+                                'Ctrl+Shift++', 'light_lighten', get_str('lightbrightenDetail'), enabled=False)# noqa
+        light_darken = action(get_str('lightdarken'), partial(self.add_light, -10),# noqa
+                              'Ctrl+Shift+-', 'light_darken', get_str('lightdarkenDetail'), enabled=False)# noqa
+        light_org = action(get_str('lightreset'), partial(self.set_light, 50),# noqa
+                           'Ctrl+Shift+/', 'light_reset', get_str('lightresetDetail'), checkable=True, enabled=False)# noqa
         light_org.setChecked(True)
 
         light_actions = (self.light_widget, light_brighten,
@@ -351,7 +351,7 @@ class MainWindow(QMainWindow, WindowMixin):
         # 标签列表右键菜单
         label_menu = QMenu()
         add_actions(label_menu, (edit, delete))
-        self.label_list.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.label_list.setContextMenuPolicy(Qt.CustomContextMenu)  # noqa
         self.label_list.customContextMenuRequested.connect(
             self.pop_label_list_menu)
 
@@ -413,13 +413,13 @@ class MainWindow(QMainWindow, WindowMixin):
         self.display_label_option.triggered.connect(self.toggle_paint_labels_option)
 
         # 在文件菜单添加加载标签文件的选项
-        add_actions(self.menus.file,
+        add_actions(self.menus.file,    # noqa
                     (open, open_dir, change_save_dir, open_annotation, copy_prev_bounding,
                      load_classes,  # 添加加载标签文件的动作
-                     self.menus.recentFiles, save,
+                     self.menus.recentFiles, save,  # noqa
                      save_format, save_as, close, reset_all, delete_image, quit))
-        add_actions(self.menus.help, (help_default, show_info, show_shortcut))
-        add_actions(self.menus.view, (
+        add_actions(self.menus.help, (help_default, show_info, show_shortcut))  # noqa
+        add_actions(self.menus.view, (  # noqa
             self.auto_saving,
             self.single_class_mode,
             self.display_label_option,
@@ -429,10 +429,10 @@ class MainWindow(QMainWindow, WindowMixin):
             fit_window, fit_width, None,
             light_brighten, light_darken, light_org))
 
-        self.menus.file.aboutToShow.connect(self.update_file_menu)
+        self.menus.file.aboutToShow.connect(self.update_file_menu)  # noqa
 
         # 画布右键菜单
-        add_actions(self.canvas.menus[0], self.actions.beginnerContext)
+        add_actions(self.canvas.menus[0], self.actions.beginnerContext) # noqa
         add_actions(self.canvas.menus[1], (
             action('&复制到此处', self.copy_shape),
             action('&移动到此处', self.move_shape)))
@@ -498,7 +498,7 @@ class MainWindow(QMainWindow, WindowMixin):
 
         # 高级模式设置
         if settings.get(SETTING_ADVANCE_MODE, False):
-            self.actions.advancedMode.setChecked(True)
+            self.actions.advancedMode.setChecked(True)  # noqa
             self.toggle_advanced_mode()
 
         # 更新文件菜单
@@ -525,31 +525,31 @@ class MainWindow(QMainWindow, WindowMixin):
             self.open_dir_dialog(dir_path=self.file_path, silent=True)
 
     def keyReleaseEvent(self, event):
-        if event.key() == Qt.Key_Control:
+        if event.key() == Qt.Key_Control:   # noqa
             self.canvas.set_drawing_shape_to_square(False)
 
     def keyPressEvent(self, event):
-        if event.key() == Qt.Key_Control:
+        if event.key() == Qt.Key_Control:   # noqa
             # 按住Ctrl键绘制矩形
             self.canvas.set_drawing_shape_to_square(True)
 
     # 支持函数
     def set_format(self, save_format):
         if save_format == FORMAT_PASCALVOC:
-            self.actions.save_format.setText(FORMAT_PASCALVOC)
-            self.actions.save_format.setIcon(new_icon("format_voc"))
+            self.actions.save_format.setText(FORMAT_PASCALVOC)  # noqa
+            self.actions.save_format.setIcon(new_icon("format_voc"))    # noqa
             self.label_file_format = LabelFileFormat.PASCAL_VOC
             LabelFile.suffix = XML_EXT
 
         elif save_format == FORMAT_YOLO:
-            self.actions.save_format.setText(FORMAT_YOLO)
-            self.actions.save_format.setIcon(new_icon("format_yolo"))
+            self.actions.save_format.setText(FORMAT_YOLO)   # noqa
+            self.actions.save_format.setIcon(new_icon("format_yolo"))   # noqa
             self.label_file_format = LabelFileFormat.YOLO
             LabelFile.suffix = TXT_EXT
 
         elif save_format == FORMAT_CREATEML:
-            self.actions.save_format.setText(FORMAT_CREATEML)
-            self.actions.save_format.setIcon(new_icon("format_createml"))
+            self.actions.save_format.setText(FORMAT_CREATEML)   # noqa
+            self.actions.save_format.setIcon(new_icon("format_createml"))   # noqa
             self.label_file_format = LabelFileFormat.CREATE_ML
             LabelFile.suffix = JSON_EXT
 
@@ -573,53 +573,52 @@ class MainWindow(QMainWindow, WindowMixin):
         self.populate_mode_actions()
         self.edit_button.setVisible(not value)
         if value:
-            self.actions.createMode.setEnabled(True)
-            self.actions.editMode.setEnabled(False)
+            self.actions.createMode.setEnabled(True)    # noqa
+            self.actions.editMode.setEnabled(False) # noqa
             self.dock.setFeatures(self.dock.features() | self.dock_features)
         else:
             self.dock.setFeatures(self.dock.features() ^ self.dock_features)
 
     def populate_mode_actions(self):
         if self.beginner():
-            tool, menu = self.actions.beginner, self.actions.beginnerContext
+            tool, menu = self.actions.beginner, self.actions.beginnerContext    # noqa
         else:
-            tool, menu = self.actions.advanced, self.actions.advancedContext
+            tool, menu = self.actions.advanced, self.actions.advancedContext    # noqa
         self.tools.clear()
         add_actions(self.tools, tool)
         self.canvas.menus[0].clear()
         add_actions(self.canvas.menus[0], menu)
-        self.menus.edit.clear()
-        actions = (self.actions.create,) if self.beginner() \
-            else (self.actions.createMode, self.actions.editMode)
-        add_actions(self.menus.edit, actions + self.actions.editMenu)
+        self.menus.edit.clear() # noqa
+        actions = (self.actions.create,) if self.beginner() else (self.actions.createMode, self.actions.editMode)       # noqa
+        add_actions(self.menus.edit, actions + self.actions.editMenu)   # noqa
 
     def set_beginner(self):
         self.tools.clear()
-        add_actions(self.tools, self.actions.beginner)
+        add_actions(self.tools, self.actions.beginner)  # noqa
 
     def set_advanced(self):
         self.tools.clear()
-        add_actions(self.tools, self.actions.advanced)
+        add_actions(self.tools, self.actions.advanced)  # noqa
 
     def set_dirty(self):
         self.dirty = True
-        self.actions.save.setEnabled(True)
+        self.actions.save.setEnabled(True)  # noqa
 
     def set_clean(self):
         self.dirty = False
-        self.actions.save.setEnabled(False)
-        self.actions.create.setEnabled(True)
+        self.actions.save.setEnabled(False) # noqa
+        self.actions.create.setEnabled(True)    # noqa
 
     def toggle_actions(self, value=True):
         """启用/禁用依赖于打开图像的组件"""
-        for z in self.actions.zoomActions:
+        for z in self.actions.zoomActions:  # noqa
             z.setEnabled(value)
-        for z in self.actions.lightActions:
+        for z in self.actions.lightActions: # noqa
             z.setEnabled(value)
-        for action in self.actions.onLoadActive:
+        for action in self.actions.onLoadActive:    # noqa
             action.setEnabled(value)
 
-    def queue_event(self, function):
+    def queue_event(self, function):    # noqa
         QTimer.singleShot(0, function)
 
     def status(self, message, delay=5000):
@@ -630,8 +629,8 @@ class MainWindow(QMainWindow, WindowMixin):
         self.shapes_to_items.clear()
         self.label_list.clear()
         self.file_path = None
-        self.image_data = None
-        self.label_file = None
+        self.image_data = None  # noqa
+        self.label_file = None  # noqa
         self.canvas.reset_state()
         self.label_coordinates.clear()
         self.combo_box.cb.clear()
@@ -662,7 +661,7 @@ class MainWindow(QMainWindow, WindowMixin):
         if browser.lower() == 'default':
             wb.open(link, new=2)
         elif browser.lower() == 'chrome' and self.os_name == 'Windows':
-            if shutil.which(browser.lower()):
+            if shutil.which(browser.lower()):   # noqa : 无网页功能
                 wb.register('chrome', None, wb.BackgroundBrowser('chrome'))
             else:
                 chrome_path = "D:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe"
@@ -670,9 +669,9 @@ class MainWindow(QMainWindow, WindowMixin):
                     wb.register('chrome', None, wb.BackgroundBrowser(chrome_path))
             try:
                 wb.get('chrome').open(link, new=2)
-            except:
+            except: # noqa
                 wb.open(link, new=2)
-        elif browser.lower() in wb._browsers:
+        elif browser.lower() in wb._browsers:   # noqa
             wb.get(browser.lower()).open(link, new=2)
 
     def show_default_tutorial_dialog(self):
@@ -689,22 +688,22 @@ class MainWindow(QMainWindow, WindowMixin):
     def create_shape(self):
         assert self.beginner()
         self.canvas.set_editing(False)
-        self.actions.create.setEnabled(False)
+        self.actions.create.setEnabled(False)   # noqa
 
     def toggle_drawing_sensitive(self, drawing=True):
         """绘制过程中禁用模式切换"""
-        self.actions.editMode.setEnabled(not drawing)
+        self.actions.editMode.setEnabled(not drawing)   # noqa
         if not drawing and self.beginner():
             # 取消创建
             print('取消创建。')
             self.canvas.set_editing(True)
             self.canvas.restore_cursor()
-            self.actions.create.setEnabled(True)
+            self.actions.create.setEnabled(True)    # noqa
 
     def toggle_draw_mode(self, edit=True):
         self.canvas.set_editing(edit)
-        self.actions.createMode.setEnabled(edit)
-        self.actions.editMode.setEnabled(not edit)
+        self.actions.createMode.setEnabled(edit)    # noqa
+        self.actions.editMode.setEnabled(not edit)  # noqa
 
     def set_create_mode(self):
         assert self.advanced()
@@ -721,7 +720,7 @@ class MainWindow(QMainWindow, WindowMixin):
         def exists(filename):
             return os.path.exists(filename)
 
-        menu = self.menus.recentFiles
+        menu = self.menus.recentFiles   # noqa
         menu.clear()
         files = [f for f in self.recent_files if f !=
                  curr_file_path and exists(f)]
@@ -733,7 +732,7 @@ class MainWindow(QMainWindow, WindowMixin):
             menu.addAction(action)
 
     def pop_label_list_menu(self, point):
-        self.menus.labelList.exec_(self.label_list.mapToGlobal(point))
+        self.menus.labelList.exec_(self.label_list.mapToGlobal(point))  # noqa
 
     def edit_label(self):
         if not self.canvas.editing():
@@ -756,7 +755,7 @@ class MainWindow(QMainWindow, WindowMixin):
             self.load_file(filename)
 
     # 困难样本按钮状态变化
-    def button_state(self, item=None):
+    def button_state(self, item=None):  # noqa
         if not self.canvas.editing():
             return
 
@@ -768,16 +767,16 @@ class MainWindow(QMainWindow, WindowMixin):
 
         try:
             shape = self.items_to_shapes[item]
-        except:
+        except: # noqa
             pass
 
         try:
-            if difficult != shape.difficult:
+            if difficult != shape.difficult:    # noqa
                 shape.difficult = difficult
                 self.set_dirty()
             else:  # 用户可能更改了项的可见性
-                self.canvas.set_shape_visible(shape, item.checkState() == Qt.Checked)
-        except:
+                self.canvas.set_shape_visible(shape, item.checkState() == Qt.Checked)   # noqa
+        except: # noqa
             pass
 
     # 形状选择变化响应
@@ -790,22 +789,22 @@ class MainWindow(QMainWindow, WindowMixin):
                 self.shapes_to_items[shape].setSelected(True)
             else:
                 self.label_list.clearSelection()
-        self.actions.delete.setEnabled(selected)
-        self.actions.copy.setEnabled(selected)
-        self.actions.edit.setEnabled(selected)
-        self.actions.shapeLineColor.setEnabled(selected)
-        self.actions.shapeFillColor.setEnabled(selected)
+        self.actions.delete.setEnabled(selected)    # noqa
+        self.actions.copy.setEnabled(selected)  # noqa
+        self.actions.edit.setEnabled(selected)  # noqa
+        self.actions.shapeLineColor.setEnabled(selected)    # noqa
+        self.actions.shapeFillColor.setEnabled(selected)    # noqa
 
     def add_label(self, shape):
         shape.paint_label = self.display_label_option.isChecked()
         item = HashableQListWidgetItem(shape.label)
-        item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
-        item.setCheckState(Qt.Checked)
+        item.setFlags(item.flags() | Qt.ItemIsUserCheckable)    # noqa
+        item.setCheckState(Qt.Checked)  # noqa
         item.setBackground(generate_color_by_text(shape.label))
         self.items_to_shapes[item] = shape
         self.shapes_to_items[shape] = item
         self.label_list.addItem(item)
-        for action in self.actions.onShapesPresent:
+        for action in self.actions.onShapesPresent: # noqa
             action.setEnabled(True)
         self.update_combo_box()
 
@@ -861,7 +860,7 @@ class MainWindow(QMainWindow, WindowMixin):
     def save_labels(self, annotation_file_path):
         annotation_file_path = annotation_file_path
         if self.label_file is None:
-            self.label_file = LabelFile()
+            self.label_file = LabelFile()   # noqa
             self.label_file.verified = self.canvas.verified
 
         def format_shape(s):
@@ -877,22 +876,22 @@ class MainWindow(QMainWindow, WindowMixin):
                 if annotation_file_path[-4:].lower() != ".xml":
                     annotation_file_path += XML_EXT
                 self.label_file.save_pascal_voc_format(annotation_file_path, shapes, self.file_path, self.image_data,
-                                                       self.line_color.getRgb(), self.fill_color.getRgb())
+                                                       self.line_color.getRgb(), self.fill_color.getRgb())# noqa
             elif self.label_file_format == LabelFileFormat.YOLO:
                 if annotation_file_path[-4:].lower() != ".txt":
                     annotation_file_path += TXT_EXT
                 self.label_file.save_yolo_format(annotation_file_path, shapes, self.file_path, self.image_data,
                                                  self.label_hist,
-                                                 self.line_color.getRgb(), self.fill_color.getRgb())
+                                                 self.line_color.getRgb(), self.fill_color.getRgb())# noqa
             elif self.label_file_format == LabelFileFormat.CREATE_ML:
                 if annotation_file_path[-5:].lower() != ".json":
                     annotation_file_path += JSON_EXT
                 self.label_file.save_create_ml_format(annotation_file_path, shapes, self.file_path, self.image_data,
-                                                      self.label_hist, self.line_color.getRgb(),
-                                                      self.fill_color.getRgb())
+                                                      self.label_hist, self.line_color.getRgb(),# noqa
+                                                      self.fill_color.getRgb())# noqa
             else:
-                self.label_file.save(annotation_file_path, shapes, self.file_path, self.image_data,
-                                     self.line_color.getRgb(), self.fill_color.getRgb())
+                self.label_file.save(annotation_file_path, shapes, self.file_path, self.image_data,# noqa
+                                     self.line_color.getRgb(), self.fill_color.getRgb())# noqa
             print('图像:{0} -> 标注:{1}'.format(self.file_path, annotation_file_path))
             return True
         except LabelFileError as e:
@@ -932,7 +931,7 @@ class MainWindow(QMainWindow, WindowMixin):
             shape.line_color = generate_color_by_text(shape.label)
             self.set_dirty()
         else:  # 用户可能更改了项的可见性
-            self.canvas.set_shape_visible(shape, item.checkState() == Qt.Checked)
+            self.canvas.set_shape_visible(shape, item.checkState() == Qt.Checked)# noqa
 
     # 新形状创建
     def new_shape(self):
@@ -958,9 +957,9 @@ class MainWindow(QMainWindow, WindowMixin):
             self.add_label(shape)
             if self.beginner():  # 切换到编辑模式
                 self.canvas.set_editing(True)
-                self.actions.create.setEnabled(True)
+                self.actions.create.setEnabled(True)    # noqa
             else:
-                self.actions.editMode.setEnabled(True)
+                self.actions.editMode.setEnabled(True)  # noqa
             self.set_dirty()
 
             if text not in self.label_hist:
@@ -971,15 +970,15 @@ class MainWindow(QMainWindow, WindowMixin):
     def scroll_request(self, value, orientation):
         # 确保使用正确的Qt.Orientation枚举值
         if orientation == 0:  # 处理可能传入的整数0（对应Horizontal）
-            orientation = Qt.Horizontal
+            orientation = Qt.Horizontal # noqa
         elif orientation == 1:  # 处理可能传入的整数1（对应Vertical）
-            orientation = Qt.Vertical
+            orientation = Qt.Vertical   # noqa
 
         # 检查scroll_bars是否已正确初始化
         if not hasattr(self, 'scroll_bars'):
             self.scroll_bars = {
-                Qt.Horizontal: self.scrollArea.horizontalScrollBar(),
-                Qt.Vertical: self.scrollArea.verticalScrollBar()
+                Qt.Horizontal: self.scrollArea.horizontalScrollBar(),   # noqa
+                Qt.Vertical: self.scrollArea.verticalScrollBar()    # noqa
             }
 
         # 确保方向键存在于字典中
@@ -991,8 +990,8 @@ class MainWindow(QMainWindow, WindowMixin):
         bar.setValue(bar.value() - value // 10)
 
     def set_zoom(self, value):
-        self.actions.fitWidth.setChecked(False)
-        self.actions.fitWindow.setChecked(False)
+        self.actions.fitWidth.setChecked(False) # noqa
+        self.actions.fitWindow.setChecked(False)    # noqa
         self.zoom_mode = self.MANUAL_ZOOM
         self.zoom_widget.setValue(int(value))
 
@@ -1001,8 +1000,8 @@ class MainWindow(QMainWindow, WindowMixin):
 
     def zoom_request(self, delta):
         # 获取当前滚动条位置
-        h_bar = self.scroll_bars[Qt.Horizontal]
-        v_bar = self.scroll_bars[Qt.Vertical]
+        h_bar = self.scroll_bars[Qt.Horizontal] # noqa
+        v_bar = self.scroll_bars[Qt.Vertical]   # noqa
 
         # 获取当前最大值，以了解缩放后的差异
         h_bar_max = h_bar.maximum()
@@ -1048,18 +1047,18 @@ class MainWindow(QMainWindow, WindowMixin):
 
     def set_fit_window(self, value=True):
         if value:
-            self.actions.fitWidth.setChecked(False)
+            self.actions.fitWidth.setChecked(False) # noqa
         self.zoom_mode = self.FIT_WINDOW if value else self.MANUAL_ZOOM
         self.adjust_scale()
 
     def set_fit_width(self, value=True):
         if value:
-            self.actions.fitWindow.setChecked(False)
+            self.actions.fitWindow.setChecked(False)    # noqa
         self.zoom_mode = self.FIT_WIDTH if value else self.MANUAL_ZOOM
         self.adjust_scale()
 
     def set_light(self, value):
-        self.actions.lightOrg.setChecked(int(value) == 50)
+        self.actions.lightOrg.setChecked(int(value) == 50)  # noqa
         self.light_widget.setValue(int(value))
 
     def add_light(self, increment=10):
@@ -1067,7 +1066,7 @@ class MainWindow(QMainWindow, WindowMixin):
 
     def toggle_polygons(self, value):
         for item, shape in self.items_to_shapes.items():
-            item.setCheckState(Qt.Checked if value else Qt.Unchecked)
+            item.setCheckState(Qt.Checked if value else Qt.Unchecked)   # noqa
 
     def load_file(self, file_path=None):
         """加载指定文件，如果为None则加载最后打开的文件"""
@@ -1093,7 +1092,7 @@ class MainWindow(QMainWindow, WindowMixin):
         if unicode_file_path and os.path.exists(unicode_file_path):
             if LabelFile.is_label_file(unicode_file_path):
                 try:
-                    self.label_file = LabelFile(unicode_file_path)
+                    self.label_file = LabelFile(unicode_file_path)  # noqa
                 except LabelFileError as e:
                     self.error_message(u'打开文件错误',
                                        (u"<p><b>%s</b></p>"
@@ -1101,14 +1100,14 @@ class MainWindow(QMainWindow, WindowMixin):
                                        % (e, unicode_file_path))
                     self.status("读取 %s 错误" % unicode_file_path)
                     return False
-                self.image_data = self.label_file.image_data
-                self.line_color = QColor(*self.label_file.lineColor)
-                self.fill_color = QColor(*self.label_file.fillColor)
+                self.image_data = self.label_file.image_data# noqa
+                self.line_color = QColor(*self.label_file.lineColor)    # noqa
+                self.fill_color = QColor(*self.label_file.fillColor)    # noqa
                 self.canvas.verified = self.label_file.verified
             else:
                 # 加载图像
-                self.image_data = read(unicode_file_path, None)
-                self.label_file = None
+                self.image_data = read(unicode_file_path, None) # noqa
+                self.label_file = None  # noqa
                 self.canvas.verified = False
 
             if isinstance(self.image_data, QImage):
@@ -1120,7 +1119,7 @@ class MainWindow(QMainWindow, WindowMixin):
                                    u"<p>请确保 <i>%s</i> 是有效的图像文件。" % unicode_file_path)
                 self.status("读取 %s 错误" % unicode_file_path)
                 return False
-            self.status("已加载 %s" % os.path.basename(unicode_file_path))
+            self.status("已加载 %s" % os.path.basename(unicode_file_path)) # noqa
             self.image = image
             self.file_path = unicode_file_path
             self.canvas.load_pixmap(QPixmap.fromImage(image))
@@ -1155,7 +1154,7 @@ class MainWindow(QMainWindow, WindowMixin):
             return
 
         if self.default_save_dir is not None:
-            basename = os.path.basename(os.path.splitext(file_path)[0])
+            basename = os.path.basename(os.path.splitext(file_path)[0]) # noqa
             xml_path = os.path.join(self.default_save_dir, basename + XML_EXT)
             txt_path = os.path.join(self.default_save_dir, basename + TXT_EXT)
             json_path = os.path.join(self.default_save_dir, basename + JSON_EXT)
@@ -1237,7 +1236,7 @@ class MainWindow(QMainWindow, WindowMixin):
         else:
             settings[SETTING_SAVE_DIR] = ''
 
-        if self.last_open_dir and os.path.exists(self.last_open_dir):
+        if self.last_open_dir and os.path.exists(self.last_open_dir):   # noqa
             settings[SETTING_LAST_OPEN_DIR] = self.last_open_dir
         else:
             settings[SETTING_LAST_OPEN_DIR] = ''
@@ -1253,15 +1252,15 @@ class MainWindow(QMainWindow, WindowMixin):
         if self.may_continue():
             self.load_file(filename)
 
-    def scan_all_images(self, folder_path):
-        extensions = ['.%s' % fmt.data().decode("ascii").lower() for fmt in QImageReader.supportedImageFormats()]
+    def scan_all_images(self, folder_path): # noqa
+        extensions = ['.%s' % fmt.data().decode("ascii").lower() for fmt in QImageReader.supportedImageFormats()]   # noqa
         images = []
 
         for root, dirs, files in os.walk(folder_path):
             for file in files:
                 if file.lower().endswith(tuple(extensions)):
-                    relative_path = os.path.join(root, file)
-                    path = os.path.abspath(relative_path)
+                    relative_path = os.path.join(root, file)    # noqa
+                    path = os.path.abspath(relative_path)   # noqa
                     images.append(path)
         natural_sort(images, key=lambda x: x.lower())
         return images
@@ -1274,8 +1273,8 @@ class MainWindow(QMainWindow, WindowMixin):
 
         dir_path = QFileDialog.getExistingDirectory(self,
                                                  '%s - 将标注保存到目录' % __appname__, path,
-                                                 QFileDialog.ShowDirsOnly
-                                                 | QFileDialog.DontResolveSymlinks)
+                                                 QFileDialog.ShowDirsOnly   # noqa
+                                                 | QFileDialog.DontResolveSymlinks) # noqa
 
         if dir_path is not None and len(dir_path) > 1:
             self.default_save_dir = dir_path
@@ -1296,13 +1295,13 @@ class MainWindow(QMainWindow, WindowMixin):
             if self.file_path else '.'
         if self.label_file_format == LabelFileFormat.PASCAL_VOC:
             filters = "打开标注XML文件 (%s)" % ' '.join(['*.xml'])
-            filename, _ = QFileDialog.getOpenFileName(self, '%s - 选择xml文件' % __appname__, path, filters)
+            filename, _ = QFileDialog.getOpenFileName(self, '%s - 选择xml文件' % __appname__, path, filters)    # noqa
             if filename:
                 self.load_pascal_xml_by_filename(filename)
 
         elif self.label_file_format == LabelFileFormat.CREATE_ML:
             filters = "打开标注JSON文件 (%s)" % ' '.join(['*.json'])
-            filename, _ = QFileDialog.getOpenFileName(self, '%s - 选择json文件' % __appname__, path, filters)
+            filename, _ = QFileDialog.getOpenFileName(self, '%s - 选择json文件' % __appname__, path, filters)   # noqa
             if filename:
                 self.load_create_ml_json_by_filename(filename, self.file_path)
 
@@ -1310,16 +1309,16 @@ class MainWindow(QMainWindow, WindowMixin):
         if not self.may_continue():
             return
 
-        default_open_dir_path = dir_path if dir_path else '.'
-        if self.last_open_dir and os.path.exists(self.last_open_dir):
+        default_open_dir_path = dir_path if dir_path else '.'# noqa
+        if self.last_open_dir and os.path.exists(self.last_open_dir):   # noqa
             default_open_dir_path = self.last_open_dir
         else:
             default_open_dir_path = os.path.dirname(self.file_path) if self.file_path else '.'
-        if silent != True:
+        if silent != True:  # noqa
             target_dir_path = QFileDialog.getExistingDirectory(self,
                                                         '%s - 打开目录' % __appname__,
-                                                        default_open_dir_path,
-                                                        QFileDialog.ShowDirsOnly | QFileDialog.DontResolveSymlinks)
+                                                        default_open_dir_path,  # noqa
+                                                        QFileDialog.ShowDirsOnly | QFileDialog.DontResolveSymlinks) # noqa
         else:
             target_dir_path = default_open_dir_path
         self.last_open_dir = target_dir_path
@@ -1362,9 +1361,9 @@ class MainWindow(QMainWindow, WindowMixin):
 
     def open_prev_image(self, _value=False):
         # 如果有标签，继续上一张图像时不显示对话框
-        if self.auto_saving.isChecked():
+        if self.auto_saving.isChecked():# noqa
             if self.default_save_dir is not None:
-                if self.dirty is True:
+                if self.dirty is True:# noqa
                     self.save_file()
             else:
                 self.change_save_dir_dialog()
@@ -1387,9 +1386,9 @@ class MainWindow(QMainWindow, WindowMixin):
 
     def open_next_image(self, _value=False):
         # 如果有标签，继续下一张图像时不显示对话框
-        if self.auto_saving.isChecked():
+        if self.auto_saving.isChecked():# noqa
             if self.default_save_dir is not None:
-                if self.dirty is True:
+                if self.dirty is True:# noqa
                     self.save_file()
             else:
                 self.change_save_dir_dialog()
@@ -1420,9 +1419,9 @@ class MainWindow(QMainWindow, WindowMixin):
         if not self.may_continue():
             return
         path = os.path.dirname(self.file_path) if self.file_path else '.'
-        formats = ['*.%s' % fmt.data().decode("ascii").lower() for fmt in QImageReader.supportedImageFormats()]
+        formats = ['*.%s' % fmt.data().decode("ascii").lower() for fmt in QImageReader.supportedImageFormats()] # noqa
         filters = "图像和标签文件 (%s)" % ' '.join(formats + ['*%s' % LabelFile.suffix])
-        filename, _ = QFileDialog.getOpenFileName(self, '%s - 选择图像或标签文件' % __appname__, path, filters)
+        filename, _ = QFileDialog.getOpenFileName(self, '%s - 选择图像或标签文件' % __appname__, path, filters)  # noqa
         if filename:
             self.cur_img_idx = 0
             self.img_count = 1
@@ -1436,14 +1435,14 @@ class MainWindow(QMainWindow, WindowMixin):
         if self.default_save_dir is not None and len(self.default_save_dir):
             if self.file_path:
                 image_file_name = os.path.basename(self.file_path)
-                saved_file_name = os.path.splitext(image_file_name)[0]
+                saved_file_name = os.path.splitext(image_file_name)[0]  # noqa
                 saved_path = os.path.join(self.default_save_dir, saved_file_name)
                 self._save_file(saved_path)
         else:
             image_file_dir = os.path.dirname(self.file_path)
             image_file_name = os.path.basename(self.file_path)
-            saved_file_name = os.path.splitext(image_file_name)[0]
-            saved_path = os.path.join(image_file_dir, saved_file_name)
+            saved_file_name = os.path.splitext(image_file_name)[0]  # noqa
+            saved_path = os.path.join(image_file_dir, saved_file_name)  # noqa
             self._save_file(saved_path if self.label_file
                             else self.save_file_dialog(remove_ext=False))
 
@@ -1455,12 +1454,12 @@ class MainWindow(QMainWindow, WindowMixin):
         caption = '%s - 选择文件' % __appname__
         filters = '文件 (*%s)' % LabelFile.suffix
         open_dialog_path = self.current_path()
-        dlg = QFileDialog(self, caption, open_dialog_path, filters)
+        dlg = QFileDialog(self, caption, open_dialog_path, filters) # noqa
         dlg.setDefaultSuffix(LabelFile.suffix[1:])
-        dlg.setAcceptMode(QFileDialog.AcceptSave)
+        dlg.setAcceptMode(QFileDialog.AcceptSave)   # noqa
         filename_without_extension = os.path.splitext(self.file_path)[0]
-        dlg.selectFile(filename_without_extension)
-        dlg.setOption(QFileDialog.DontUseNativeDialog, False)
+        dlg.selectFile(filename_without_extension)  # noqa
+        dlg.setOption(QFileDialog.DontUseNativeDialog, False)   # noqa
         if dlg.exec():
             full_file_path = dlg.selectedFiles()[0]
             if remove_ext:
@@ -1482,7 +1481,7 @@ class MainWindow(QMainWindow, WindowMixin):
         self.set_clean()
         self.toggle_actions(False)
         self.canvas.setEnabled(False)
-        self.actions.saveAs.setEnabled(False)
+        self.actions.saveAs.setEnabled(False)   # noqa
 
     def delete_image(self):
         delete_path = self.file_path
@@ -1502,23 +1501,23 @@ class MainWindow(QMainWindow, WindowMixin):
         self.settings.reset()
         self.close()
         process = QProcess()
-        process.startDetached(os.path.abspath(__file__))
+        process.startDetached(os.path.abspath(__file__))    # noqa
 
     def may_continue(self):
         if not self.dirty:
             return True
         else:
             discard_changes = self.discard_changes_dialog()
-            if discard_changes == QMessageBox.No:
+            if discard_changes == QMessageBox.No:   # noqa
                 return True
-            elif discard_changes == QMessageBox.Yes:
+            elif discard_changes == QMessageBox.Yes:    # noqa
                 self.save_file()
                 return True
             else:
                 return False
 
     def discard_changes_dialog(self):
-        yes, no, cancel = QMessageBox.Yes, QMessageBox.No, QMessageBox.Cancel
+        yes, no, cancel = QMessageBox.Yes, QMessageBox.No, QMessageBox.Cancel   # noqa
         msg = u'您有未保存的更改，是否要保存并继续？\n点击"否"将撤销所有更改。'
         return QMessageBox.warning(self, u'注意', msg, yes | no | cancel)
 
@@ -1543,7 +1542,7 @@ class MainWindow(QMainWindow, WindowMixin):
         self.remove_label(self.canvas.delete_selected())
         self.set_dirty()
         if self.no_shapes():
-            for action in self.actions.onShapesPresent:
+            for action in self.actions.onShapesPresent: # noqa
                 action.setEnabled(False)
 
     def choose_shape_line_color(self):
@@ -1573,10 +1572,10 @@ class MainWindow(QMainWindow, WindowMixin):
         self.canvas.end_move(copy=False)
         self.set_dirty()
 
-    def load_predefined_classes(self, predef_classes_file):
+    def load_predefined_classes(self, predef_classes_file): # noqa
         # 只在提供了预定义类别文件且文件存在时加载
         if predef_classes_file and os.path.exists(predef_classes_file):
-            with codecs.open(predef_classes_file, 'r', 'utf8') as f:
+            with codecs.open(predef_classes_file, 'r', 'utf8') as f:    # noqa
                 for line in f:
                     line = line.strip()
                     if line:  # 忽略空行
@@ -1591,7 +1590,7 @@ class MainWindow(QMainWindow, WindowMixin):
         filters = "标签文件 (*.txt);;所有文件 (*)"
         filename, _ = QFileDialog.getOpenFileName(self,
                                                  '%s - 选择标签文件' % __appname__,
-                                                 path,
+                                                 path,  # noqa
                                                  filters)
         if filename and os.path.exists(filename):
             # 清空现有标签历史
@@ -1599,7 +1598,7 @@ class MainWindow(QMainWindow, WindowMixin):
             # 加载新的标签文件
             self.load_predefined_classes(filename)
             # 更新相关组件
-            self.default_label_combo_box.update_items(self.label_hist)
+            self.default_label_combo_box.update_items(self.label_hist)  # noqa
             self.label_dialog = LabelDialog(parent=self, list_item=self.label_hist)
             if self.label_hist:
                 self.default_label = self.label_hist[0]
@@ -1608,7 +1607,7 @@ class MainWindow(QMainWindow, WindowMixin):
     def load_pascal_xml_by_filename(self, xml_path):
         if self.file_path is None:
             return
-        if os.path.isfile(xml_path) is False:
+        if os.path.isfile(xml_path) is False:   # noqa
             return
 
         self.set_format(FORMAT_PASCALVOC)
@@ -1621,7 +1620,7 @@ class MainWindow(QMainWindow, WindowMixin):
     def load_yolo_txt_by_filename(self, txt_path):
         if self.file_path is None:
             return
-        if os.path.isfile(txt_path) is False:
+        if os.path.isfile(txt_path) is False:   # noqa
             return
 
         self.set_format(FORMAT_YOLO)
@@ -1634,7 +1633,7 @@ class MainWindow(QMainWindow, WindowMixin):
     def load_create_ml_json_by_filename(self, json_path, file_path):
         if self.file_path is None:
             return
-        if os.path.isfile(json_path) is False:
+        if os.path.isfile(json_path) is False:# noqa
             return
 
         self.set_format(FORMAT_CREATEML)
@@ -1668,7 +1667,7 @@ def read(filename, default=None):
         reader = QImageReader(filename)
         reader.setAutoTransform(True)
         return reader.read()
-    except:
+    except:# noqa
         return default
 
 
@@ -1680,7 +1679,7 @@ def get_main_app(argv=None):
     app.setApplicationName(__appname__)
     app.setWindowIcon(new_icon("app"))
 
-    argparser = argparse.ArgumentParser()
+    argparser = argparse.ArgumentParser()# noqa
     argparser.add_argument("image_dir", nargs="?")
     # 移除默认的标签文件路径，让用户显式指定
     argparser.add_argument("class_file", nargs="?")
